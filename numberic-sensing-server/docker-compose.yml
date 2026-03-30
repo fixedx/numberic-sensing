@@ -1,0 +1,22 @@
+services:
+  web:
+    build: 
+      context: .
+    container_name: luckyer-server-${ENV:-production}
+    platform: linux/amd64
+    image: luckyer-server-${ENV:-production}:${TIMESTAMP:-latest}
+    restart: always
+    volumes:
+      - /home/ubuntu/${ENV:-production}/logs:/app/logs # 挂载日志
+      - /home/ubuntu/luckyer-server-${ENV:-production}/certs:/app/certs:ro # 挂载证书（只读）
+    env_file:
+      - .env # 通用配置（作为降级）
+      - .env.${ENV:-production} # 根据环境加载对应的配置文件
+    environment:
+      - NODE_ENV=${ENV:-production}
+    networks:
+      - luckyer
+
+networks:
+  luckyer:
+    external: true

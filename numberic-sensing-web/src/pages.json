@@ -1,0 +1,146 @@
+{
+	"pages": [
+		{			"path": "pages/loading/index",
+			"style": {
+				"navigationBarTitleText": "加载中",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/login/index",
+			"style": {
+				"navigationBarTitleText": "登录",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/game/index",
+			"style": {
+				"navigationBarTitleText": "猜数字"
+			}
+		},
+		{
+			"path": "pages/game/review",
+			"style": {
+				"navigationBarTitleText": "猜数字游戏"
+			}
+		},
+		{
+			"path": "pages/game/history",
+			"style": {
+				"navigationBarTitleText": "游戏记录"
+			}
+		},
+		{
+			"path": "pages/game/detail",
+			"style": {
+				"navigationBarTitleText": "游戏详情"
+			}
+		},
+		{
+			"path": "pages/mine/index",
+			"style": {
+				"navigationBarTitleText": "我的"
+			}
+		},
+		{
+			"path": "pages/profile-edit/index",
+			"style": {
+				"navigationBarTitleText": "编辑资料"
+			}
+		},
+		{
+			"path": "pages/withdraw/index",
+			"style": {
+				"navigationBarTitleText": "申请提现"
+			}
+		},
+		{
+			"path": "pages/withdraw/records",
+			"style": {
+				"navigationBarTitleText": "提现记录"
+			}
+		},
+		{
+			"path": "pages/invite/index",
+			"style": {
+				"navigationBarTitleText": "邀请好友"
+			}
+		},
+		{
+			"path": "pages/invite/list",
+			"style": {
+				"navigationBarTitleText": "我的邀请"
+			}
+		},
+		{
+			"path": "pages/invite/leaderboard",
+			"style": {
+				"navigationBarTitleText": "邀请排行榜"
+			}
+		},
+		{
+			"path": "pages/admin/login",
+			"style": {
+				"navigationBarTitleText": "管理员登录",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/admin/mine",
+			"style": {
+				"navigationBarTitleText": "管理后台"
+			}
+		},
+		{
+			"path": "pages/admin/system-config",
+			"style": {
+				"navigationBarTitleText": "系统配置"
+			}
+		},
+		{
+			"path": "pages/privacy",
+			"style": {
+				"navigationBarTitleText": "隐私政策"
+			}
+		},
+		{
+			"path": "pages/agreement",
+			"style": {
+				"navigationBarTitleText": "用户服务协议"
+			}
+		}
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "幸运猜数字",
+		"navigationBarBackgroundColor": "#F8F8F8",
+		"backgroundColor": "#F8F8F8"
+	},
+	"tabBar": {
+		"color": "#999999",
+		"selectedColor": "#52c41a",
+		"backgroundColor": "#ffffff",
+		"borderStyle": "black",
+		"list": [
+			{
+				"pagePath": "pages/game/index",
+				"text": "猜数字",
+				"iconPath": "static/tabbar/game.png",
+				"selectedIconPath": "static/tabbar/game-active.png"
+			},
+			{
+				"pagePath": "pages/mine/index",
+				"text": "我的",
+				"iconPath": "static/tabbar/mine.png",
+				"selectedIconPath": "static/tabbar/mine-active.png"
+			}
+		]
+	},
+	"easycom": {
+		"autoscan": true,
+		"custom": {
+			"^wd-(.*)": "wot-design-uni/components/wd-$1/wd-$1.vue"
+		}
+	}
+}

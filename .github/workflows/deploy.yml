@@ -1,0 +1,62 @@
+name: Deploy Numberic Sensing
+
+on:
+  push:
+    branches:
+      - main
+      - test
+    paths:
+      - 'numberic-sensing-server/**'
+      - 'numberic-sensing-web/**'
+
+jobs:
+  deploy-server:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'production' || 'test' }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Add SSH host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Deploy server
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT || '22' }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd /home/ubuntu
+            ./deploy_numberic_sensing_${{ github.ref == 'refs/heads/main' && 'production' || 'test' }}.sh
+
+  deploy-web:
+    runs-on: ubuntu-latest
+    needs: deploy-server
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'production' || 'test' }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Add SSH host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Deploy web
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT || '22' }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd /home/ubuntu
+            ./deploy_numberic_sensing_web_${{ github.ref == 'refs/heads/main' && 'production' || 'test' }}.sh
