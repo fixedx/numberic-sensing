@@ -32,8 +32,8 @@ jobs:
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
-            cd /home/ubuntu
-            ./deploy_numberic_sensing_${{ github.ref == 'refs/heads/main' && 'production' || 'test' }}.sh
+            cd ${{ secrets.DEPLOY_DIR }}
+            ./${{ secrets.SERVER_DEPLOY_SCRIPT }} ${{ github.ref == 'refs/heads/main' && 'production' || 'test' }}
 
   deploy-web:
     runs-on: ubuntu-latest
@@ -58,5 +58,5 @@ jobs:
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
-            cd /home/ubuntu
-            ./deploy_numberic_sensing_web_${{ github.ref == 'refs/heads/main' && 'production' || 'test' }}.sh
+            cd ${{ secrets.DEPLOY_DIR }}
+            ./${{ secrets.WEB_DEPLOY_SCRIPT }} "" "Auto deploy from ${{ github.ref }}"
