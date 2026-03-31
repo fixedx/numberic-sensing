@@ -5,130 +5,324 @@
       <text class="page-title">系统配置管理</text>
     </view>
 
+    <!-- 配置分类标签 -->
+    <view class="category-tabs">
+      <scroll-view scroll-x class="tabs-scroll">
+        <view
+          v-for="cat in categories"
+          :key="cat.value"
+          class="tab-item"
+          :class="{ active: currentCategory === cat.value }"
+          @click="currentCategory = cat.value"
+        >
+          {{ cat.label }}
+        </view>
+      </scroll-view>
+    </view>
+
     <!-- 配置列表 -->
     <view class="config-list">
       <view
-        v-for="config in configList"
+        v-for="config in filteredConfigs"
         :key="config.id"
-        class="config-item"
-        @click="handleEdit(config)"
+        class="config-card"
       >
         <view class="config-header">
-          <text class="config-name">{{ config.configName }}</text>
-          <view :class="['config-status', config.isActive ? 'active' : 'inactive']">
-            {{ config.isActive ? '启用' : '禁用' }}
-          </view>
-        </view>
-        <text class="config-key">{{ config.configKey }}</text>
-        <text class="config-desc">{{ config.description }}</text>
-        <view class="config-value">
-          <text class="value-label">配置值：</text>
-          <text class="value-content">{{ formatValue(config.configValue) }}</text>
-        </view>
-        <view class="config-actions">
-          <view class="action-btn edit-btn" @click.stop="handleEdit(config)">
-            <text>编辑</text>
-          </view>
-          <view class="action-btn delete-btn" @click.stop="handleDelete(config.configKey)">
-            <text>删除</text>
-          </view>
-        </view>
-      </view>
-    </view>
-
-    <!-- 添加按钮 -->
-    <view class="add-button" @click="handleAdd">
-      <text class="add-icon">+</text>
-      <text>添加配置</text>
-    </view>
-
-    <!-- 编辑弹窗 -->
-    <view v-if="showEditDialog" class="dialog-overlay" @click="closeEditDialog">
-      <view class="dialog-content" @click.stop>
-        <view class="dialog-header">
-          <text class="dialog-title">{{ editMode === 'create' ? '添加配置' : '编辑配置' }}</text>
-          <text class="dialog-close" @click="closeEditDialog">×</text>
-        </view>
-
-        <view class="dialog-body">
-          <view class="form-item">
-            <text class="form-label">配置键 *</text>
-            <input
-              v-model="editForm.configKey"
-              class="form-input"
-              placeholder="请输入配置键（如：sign_in_reward）"
-              :disabled="editMode === 'edit'"
+          <view class="config-title">
+            <text class="config-name">{{ config.configName }}</text>
+            <switch
+              :checked="config.isActive"
+              @change="(e: any) => toggleConfigStatus(config, e.detail.value)"
+              color="#52c41a"
             />
           </view>
+          <text class="config-key">{{ config.configKey }}</text>
+          <text class="config-desc">{{ config.description }}</text>
+        </view>
 
-          <view class="form-item">
-            <text class="form-label">配置名称 *</text>
-            <input
-              v-model="editForm.configName"
-              class="form-input"
-              placeholder="请输入配置名称（如：签到奖励）"
-            />
-          </view>
-
-          <view class="form-item">
-            <text class="form-label">配置值（JSON格式） *</text>
-            <textarea
-              :value="typeof editForm.configValue === 'string' ? editForm.configValue : JSON.stringify(editForm.configValue, null, 2)"
-              @input="(e: any) => editForm.configValue = e.detail.value"
-              class="form-textarea"
-              placeholder="请输入JSON格式配置值，如：{chances: 3, fragments: 5}"
-              :auto-height="true"
-            />
-          </view>
-
-          <view class="form-item">
-            <text class="form-label">配置描述</text>
-            <textarea
-              v-model="editForm.description"
-              class="form-textarea"
-              placeholder="请输入配置描述"
-              :auto-height="true"
-            />
-          </view>
-
-          <view class="form-item">
-            <view class="form-switch">
-              <text class="form-label">是否启用</text>
-              <switch
-                :checked="editForm.isActive"
-                @change="handleSwitchChange"
-                color="#52c41a"
-              />
+        <!-- 可视化配置表单 -->
+        <view class="config-form">
+          <!-- 签到奖励配置 -->
+          <template v-if="config.configKey === 'sign_in_reward'">
+            <view class="reward-list">
+              <view class="reward-header">
+                <text class="reward-title">7天签到奖励配置</text>
+              </view>
+              <view
+                v-for="(day, index) in config.configValue.dailyRewards"
+                :key="index"
+                class="reward-item"
+              >
+                <text class="day-label">第{{ day.day }}天</text>
+                <view class="reward-inputs">
+                  <view class="input-group">
+                    <text class="input-label">碎片</text>
+                    <input
+                      v-model.number="day.fragments"
+                      type="number"
+                      class="number-input"
+                      placeholder="0"
+                    />
+                  </view>
+                  <view class="input-group">
+                    <text class="input-label">机会</text>
+                    <input
+                      v-model.number="day.chances"
+                      type="number"
+                      class="number-input"
+                      placeholder="0"
+                    />
+                  </view>
+                </view>
+              </view>
             </view>
-          </view>
-        </view>
+          </template>
 
-        <view class="dialog-footer">
-          <view class="dialog-btn cancel-btn" @click="closeEditDialog">
-            <text>取消</text>
-          </view>
-          <view class="dialog-btn confirm-btn" @click="handleSubmit">
-            <text>确定</text>
-          </view>
-        </view>
-      </view>
-    </view>
+          <!-- 分享奖励配置 -->
+          <template v-else-if="config.configKey === 'share_reward'">
+            <view class="form-section">
+              <view class="section-title">好友注册奖励</view>
+              <view class="form-row">
+                <view class="form-col">
+                  <text class="col-label">邀请人获得机会</text>
+                  <input
+                    v-model.number="config.configValue.friendRegister.inviterChances"
+                    type="number"
+                    class="number-input"
+                    placeholder="0"
+                  />
+                </view>
+                <view class="form-col">
+                  <text class="col-label">邀请人获得碎片</text>
+                  <input
+                    v-model.number="config.configValue.friendRegister.inviterFragments"
+                    type="number"
+                    class="number-input"
+                    placeholder="0"
+                  />
+                </view>
+              </view>
+            </view>
 
-    <!-- 删除确认弹窗 -->
-    <view v-if="showDeleteDialog" class="dialog-overlay" @click="closeDeleteDialog">
-      <view class="dialog-content confirm-dialog" @click.stop>
-        <view class="dialog-header">
-          <text class="dialog-title">确认删除</text>
-        </view>
-        <view class="dialog-body">
-          <text class="confirm-text">确定要删除这个配置吗？此操作不可恢复。</text>
-        </view>
-        <view class="dialog-footer">
-          <view class="dialog-btn cancel-btn" @click="closeDeleteDialog">
-            <text>取消</text>
-          </view>
-          <view class="dialog-btn confirm-btn danger" @click="confirmDelete">
-            <text>删除</text>
+            <view class="form-section">
+              <view class="section-title">首次游戏奖励</view>
+              <view class="form-row">
+                <view class="form-col">
+                  <text class="col-label">邀请人获得机会</text>
+                  <input
+                    v-model.number="config.configValue.firstGame.inviterChances"
+                    type="number"
+                    class="number-input"
+                    placeholder="0"
+                  />
+                </view>
+              </view>
+            </view>
+
+            <view class="form-section">
+              <view class="section-title">首次提现奖励</view>
+              <view class="form-row">
+                <view class="form-col">
+                  <text class="col-label">邀请人获得碎片</text>
+                  <input
+                    v-model.number="config.configValue.firstWithdraw.inviterFragments"
+                    type="number"
+                    class="number-input"
+                    placeholder="0"
+                  />
+                </view>
+              </view>
+            </view>
+          </template>
+
+          <!-- 首次登录奖励 -->
+          <template v-else-if="config.configKey === 'first_login_reward'">
+            <view class="form-row">
+              <view class="form-col">
+                <text class="col-label">新用户获得机会</text>
+                <input
+                  v-model.number="config.configValue.chances"
+                  type="number"
+                  class="number-input"
+                  placeholder="0"
+                />
+              </view>
+            </view>
+          </template>
+
+          <!-- 广告奖励配置 -->
+          <template v-else-if="config.configKey === 'ad_reward'">
+            <view class="form-row">
+              <view class="form-col">
+                <text class="col-label">每次观看获得碎片</text>
+                <input
+                  v-model.number="config.configValue.fragmentsPerAd"
+                  type="number"
+                  class="number-input"
+                  placeholder="0"
+                />
+              </view>
+              <view class="form-col">
+                <text class="col-label">每次观看获得机会</text>
+                <input
+                  v-model.number="config.configValue.chancesPerAd"
+                  type="number"
+                  class="number-input"
+                  placeholder="0"
+                />
+              </view>
+            </view>
+          </template>
+
+          <!-- 提现配置 -->
+          <template v-else-if="config.configKey === 'withdraw_config'">
+            <view class="form-row">
+              <view class="form-col">
+                <text class="col-label">最小提现金额（元）</text>
+                <input
+                  v-model.number="config.configValue.minAmount"
+                  type="digit"
+                  class="number-input"
+                  placeholder="0.00"
+                />
+              </view>
+              <view class="form-col">
+                <text class="col-label">最大提现金额（元）</text>
+                <input
+                  v-model.number="config.configValue.maxAmount"
+                  type="digit"
+                  class="number-input"
+                  placeholder="0.00"
+                />
+              </view>
+            </view>
+            <view class="form-row">
+              <view class="form-col">
+                <text class="col-label">每日提现次数限制</text>
+                <input
+                  v-model.number="config.configValue.dailyLimit"
+                  type="number"
+                  class="number-input"
+                  placeholder="0"
+                />
+              </view>
+              <view class="form-col">
+                <text class="col-label">每日提现金额上限（元）</text>
+                <input
+                  v-model.number="config.configValue.dailyAmountLimit"
+                  type="digit"
+                  class="number-input"
+                  placeholder="0.00"
+                />
+              </view>
+            </view>
+          </template>
+
+          <!-- 碎片兑换配置 -->
+          <template v-else-if="config.configKey === 'fragment_exchange'">
+            <view class="form-section">
+              <view class="section-title">碎片兑换机会</view>
+              <view class="form-row">
+                <view class="form-col">
+                  <text class="col-label">消耗碎片</text>
+                  <input
+                    v-model.number="config.configValue.toChances.fragmentCost"
+                    type="number"
+                    class="number-input"
+                    placeholder="0"
+                  />
+                </view>
+                <view class="form-col">
+                  <text class="col-label">获得机会</text>
+                  <input
+                    v-model.number="config.configValue.toChances.chances"
+                    type="number"
+                    class="number-input"
+                    placeholder="0"
+                  />
+                </view>
+              </view>
+            </view>
+
+            <view class="form-section">
+              <view class="section-title">碎片兑换现金</view>
+              <view class="form-row">
+                <view class="form-col">
+                  <text class="col-label">消耗碎片</text>
+                  <input
+                    v-model.number="config.configValue.toCash.fragmentCost"
+                    type="number"
+                    class="number-input"
+                    placeholder="0"
+                  />
+                </view>
+                <view class="form-col">
+                  <text class="col-label">获得现金（元）</text>
+                  <input
+                    v-model.number="config.configValue.toCash.cashAmount"
+                    type="digit"
+                    class="number-input"
+                    placeholder="0.00"
+                  />
+                </view>
+              </view>
+            </view>
+          </template>
+
+          <!-- 机会获取配置 -->
+          <template v-else-if="config.configKey === 'chance_acquisition'">
+            <view class="form-row">
+              <view class="form-col full">
+                <text class="col-label">主要获取方式</text>
+                <view class="radio-group">
+                  <view
+                    class="radio-item"
+                    :class="{ active: config.configValue.primaryMethod === 'share' }"
+                    @click="config.configValue.primaryMethod = 'share'"
+                  >
+                    <view class="radio-circle">
+                      <view v-if="config.configValue.primaryMethod === 'share'" class="radio-dot"></view>
+                    </view>
+                    <text class="radio-label">分享获取</text>
+                  </view>
+                  <view
+                    class="radio-item"
+                    :class="{ active: config.configValue.primaryMethod === 'ad' }"
+                    @click="config.configValue.primaryMethod = 'ad'"
+                  >
+                    <view class="radio-circle">
+                      <view v-if="config.configValue.primaryMethod === 'ad'" class="radio-dot"></view>
+                    </view>
+                    <text class="radio-label">看广告获取</text>
+                  </view>
+                </view>
+              </view>
+            </view>
+          </template>
+
+          <!-- 审核模式配置 -->
+          <template v-else-if="config.configKey === 'review_mode'">
+            <view class="form-row">
+              <view class="form-col full">
+                <text class="col-label">审核模式开关</text>
+                <view class="switch-desc">
+                  开启后显示完整功能，关闭后显示简化版审核页面
+                </view>
+                <view class="switch-wrapper">
+                  <text class="switch-label">{{ config.configValue.enabled ? '已开启' : '已关闭' }}</text>
+                  <switch
+                    :checked="config.configValue.enabled"
+                    @change="(e: any) => config.configValue.enabled = e.detail.value"
+                    color="#52c41a"
+                  />
+                </view>
+              </view>
+            </view>
+          </template>
+
+          <!-- 保存按钮 -->
+          <view class="save-btn" @click="saveConfig(config)">
+            <text class="save-text">保存配置</text>
           </view>
         </view>
       </view>
@@ -138,51 +332,36 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { onShareAppMessage } from '@dcloudio/uni-app'
-import { systemConfigApi, type SystemConfig, type CreateSystemConfigDto } from '@/api'
+import { systemConfigApi, type SystemConfig } from '@/api'
 import { showSuccessToast, showErrorToast, showLoadingToast, hideLoadingToast } from '@/utils/toast'
-import { getShareConfig } from '@/utils/share-manager'
 
-// 配置分享
-onShareAppMessage(() => getShareConfig())
+// 分类选项
+const categories = [
+  { label: '全部', value: 'all' },
+  { label: '奖励', value: 'reward' },
+  { label: '提现', value: 'withdraw' },
+  { label: '兑换', value: 'exchange' },
+  { label: '游戏', value: 'game' },
+  { label: '系统', value: 'system' },
+]
 
-// 配置列表
+const currentCategory = ref('all')
 const configList = ref<SystemConfig[]>([])
 
-// 编辑弹窗
-const showEditDialog = ref(false)
-const editMode = ref<'create' | 'edit'>('create')
-const editForm = ref<CreateSystemConfigDto & { configValue: string | Record<string, any> }>({
-  configKey: '',
-  configName: '',
-  configValue: {},
-  description: '',
-  isActive: true,
-})
-const editConfigKey = ref('') // 保存编辑的配置键
-
-// 删除确认弹窗
-const showDeleteDialog = ref(false)
-const deleteConfigKey = ref('') // 保存要删除的配置键
-
-// 格式化配置值显示
-const formatValue = (value: Record<string, any>) => {
-  try {
-    return JSON.stringify(value, null, 2)
-  } catch {
-    return String(value)
+// 过滤后的配置
+const filteredConfigs = computed(() => {
+  if (currentCategory.value === 'all') {
+    return configList.value
   }
-}
+  return configList.value.filter(c => c.category === currentCategory.value)
+})
 
 // 加载配置列表
 const loadConfigs = async () => {
   try {
     showLoadingToast('加载中...')
     const response = await systemConfigApi.listConfigs({})
-    
-    // response 已经是数据数组，不需要 .data
     configList.value = Array.isArray(response) ? response : []
-    
     hideLoadingToast()
   } catch (error: any) {
     hideLoadingToast()
@@ -190,131 +369,30 @@ const loadConfigs = async () => {
   }
 }
 
-// 打开添加弹窗
-const handleAdd = () => {
-  editMode.value = 'create'
-  editForm.value = {
-    configKey: '',
-    configName: '',
-    configValue: {},
-    description: '',
-    isActive: true,
-  }
-  editConfigKey.value = ''
-  showEditDialog.value = true
-}
-
-// 打开编辑弹窗
-const handleEdit = (config: SystemConfig) => {
-  editMode.value = 'edit'
-  editForm.value = {
-    configKey: config.configKey,
-    configName: config.configName,
-    configValue: config.configValue,
-    description: config.description,
-    isActive: config.isActive,
-  }
-  editConfigKey.value = config.configKey
-  // 将配置值转为 JSON 字符串便于编辑
-  if (typeof editForm.value.configValue === 'object') {
-    editForm.value.configValue = JSON.stringify(editForm.value.configValue, null, 2) as any
-  }
-  showEditDialog.value = true
-}
-
-// 关闭编辑弹窗
-const closeEditDialog = () => {
-  showEditDialog.value = false
-}
-
-// 开关切换
-const handleSwitchChange = (e: any) => {
-  editForm.value.isActive = e.detail.value
-}
-
-// 提交表单
-const handleSubmit = async () => {
+// 切换配置状态
+const toggleConfigStatus = async (config: SystemConfig, isActive: boolean) => {
   try {
-    // 验证必填字段
-    if (!editForm.value.configKey) {
-      showErrorToast('请输入配置键')
-      return
-    }
-    if (!editForm.value.configName) {
-      showErrorToast('请输入配置名称')
-      return
-    }
-    if (!editForm.value.configValue) {
-      showErrorToast('请输入配置值')
-      return
-    }
-
-    // 验证并解析 JSON
-    let configValue: Record<string, any>
-    try {
-      if (typeof editForm.value.configValue === 'string') {
-        configValue = JSON.parse(editForm.value.configValue)
-      } else {
-        configValue = editForm.value.configValue
-      }
-    } catch {
-      showErrorToast('配置值必须是有效的JSON格式')
-      return
-    }
-
-    showLoadingToast('提交中...')
-
-    const submitData: any = {
-      configName: editForm.value.configName,
-      configValue,
-      description: editForm.value.description,
-      isActive: editForm.value.isActive,
-    }
-
-    if (editMode.value === 'create') {
-      // 创建时需要 configKey
-      submitData.configKey = editForm.value.configKey
-      await systemConfigApi.createConfig(submitData)
-      showSuccessToast('添加成功')
-    } else {
-      // 更新时不发送 configKey（通过 URL 参数传递）
-      await systemConfigApi.updateConfig(editConfigKey.value, submitData)
-      showSuccessToast('更新成功')
-    }
-
-    hideLoadingToast()
-    closeEditDialog()
-    loadConfigs()
+    config.isActive = isActive
+    await systemConfigApi.updateConfig(config.configKey, { isActive })
+    showSuccessToast(isActive ? '已启用' : '已禁用')
   } catch (error: any) {
-    hideLoadingToast()
+    config.isActive = !isActive
     showErrorToast(error.message || '操作失败')
   }
 }
 
-// 打开删除确认弹窗
-const handleDelete = (configKey: string) => {
-  deleteConfigKey.value = configKey
-  showDeleteDialog.value = true
-}
-
-// 关闭删除确认弹窗
-const closeDeleteDialog = () => {
-  showDeleteDialog.value = false
-  deleteConfigKey.value = ''
-}
-
-// 确认删除
-const confirmDelete = async () => {
+// 保存配置
+const saveConfig = async (config: SystemConfig) => {
   try {
-    showLoadingToast('删除中...')
-    await systemConfigApi.deleteConfig(deleteConfigKey.value)
-    showSuccessToast('删除成功')
+    showLoadingToast('保存中...')
+    await systemConfigApi.updateConfig(config.configKey, {
+      configValue: config.configValue,
+    })
     hideLoadingToast()
-    closeDeleteDialog()
-    loadConfigs()
+    showSuccessToast('保存成功')
   } catch (error: any) {
     hideLoadingToast()
-    showErrorToast(error.message || '删除失败')
+    showErrorToast(error.message || '保存失败')
   }
 }
 
@@ -327,35 +405,69 @@ onMounted(() => {
 <style lang="scss" scoped>
 .system-config-page {
   min-height: 100vh;
-  background-color: $uni-bg-color-grey;
-  padding-bottom: 120rpx;
+  background-color: #f5f5f5;
+  padding-bottom: 40rpx;
 }
 
 .page-header {
-  background-color: $uni-bg-color;
-  padding: 32rpx;
-  border-bottom: 1rpx solid #f0f0f0;
+  background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);
+  padding: 40rpx 32rpx;
 }
 
 .page-title {
-  font-size: 36rpx;
+  font-size: 40rpx;
   font-weight: bold;
-  color: $uni-text-color;
+  color: #ffffff;
 }
 
+// 分类标签
+.category-tabs {
+  background-color: #ffffff;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.tabs-scroll {
+  white-space: nowrap;
+  padding: 0 32rpx;
+}
+
+.tab-item {
+  display: inline-block;
+  padding: 16rpx 32rpx;
+  margin-right: 16rpx;
+  background-color: #f5f5f5;
+  border-radius: 32rpx;
+  font-size: 28rpx;
+  color: #666666;
+  transition: all 0.3s;
+
+  &.active {
+    background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);
+    color: #ffffff;
+  }
+}
+
+// 配置列表
 .config-list {
   padding: 32rpx;
 }
 
-.config-item {
-  background-color: $uni-bg-color;
+.config-card {
+  background-color: #ffffff;
   border-radius: 16rpx;
   padding: 32rpx;
   margin-bottom: 24rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.06);
 }
 
 .config-header {
+  margin-bottom: 24rpx;
+  padding-bottom: 24rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.config-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -365,231 +477,213 @@ onMounted(() => {
 .config-name {
   font-size: 32rpx;
   font-weight: bold;
-  color: $uni-text-color;
-}
-
-.config-status {
-  padding: 8rpx 16rpx;
-  border-radius: 8rpx;
-  font-size: 24rpx;
-
-  &.active {
-    background-color: $uni-color-primary-lighter;
-    color: $uni-color-primary;
-  }
-
-  &.inactive {
-    background-color: #f5f5f5;
-    color: $uni-text-color-tertiary;
-  }
+  color: #333333;
 }
 
 .config-key {
   font-size: 24rpx;
-  color: $uni-text-color-secondary;
-  margin-bottom: 12rpx;
+  color: #999999;
+  margin-bottom: 8rpx;
   display: block;
 }
 
 .config-desc {
-  font-size: 28rpx;
-  color: $uni-text-color-tertiary;
+  font-size: 26rpx;
+  color: #666666;
   line-height: 1.6;
-  margin-bottom: 16rpx;
-  display: block;
 }
 
-.config-value {
-  background-color: #f5f5f5;
-  padding: 16rpx;
-  border-radius: 8rpx;
-  margin-bottom: 16rpx;
+// 配置表单
+.config-form {
+  margin-top: 24rpx;
 }
 
-.value-label {
-  font-size: 24rpx;
-  color: $uni-text-color-secondary;
-  display: block;
-  margin-bottom: 8rpx;
+// 签到奖励样式
+.reward-list {
+  background-color: #f8f8f8;
+  border-radius: 12rpx;
+  padding: 24rpx;
 }
 
-.value-content {
-  font-size: 24rpx;
-  color: $uni-text-color;
-  font-family: monospace;
-  display: block;
-  word-break: break-all;
+.reward-header {
+  margin-bottom: 20rpx;
 }
 
-.config-actions {
+.reward-title {
+  font-size: 28rpx;
+  font-weight: bold;
+  color: #333333;
+}
+
+.reward-item {
   display: flex;
-  gap: 16rpx;
+  align-items: center;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #eeeeee;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.day-label {
+  width: 120rpx;
+  font-size: 28rpx;
+  color: #52c41a;
+  font-weight: 500;
+}
+
+.reward-inputs {
+  flex: 1;
+  display: flex;
+  gap: 20rpx;
+}
+
+.input-group {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.input-label {
+  font-size: 26rpx;
+  color: #666666;
+  width: 60rpx;
+}
+
+// 通用表单样式
+.form-section {
+  margin-bottom: 32rpx;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.section-title {
+  font-size: 28rpx;
+  font-weight: bold;
+  color: #333333;
+  margin-bottom: 20rpx;
+  padding-left: 16rpx;
+  border-left: 6rpx solid #52c41a;
+}
+
+.form-row {
+  display: flex;
+  gap: 24rpx;
+  margin-bottom: 24rpx;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.form-col {
+  flex: 1;
+
+  &.full {
+    flex: 1;
+    width: 100%;
+  }
+}
+
+.col-label {
+  font-size: 26rpx;
+  color: #666666;
+  margin-bottom: 12rpx;
+  display: block;
+}
+
+.number-input {
+  width: 100%;
+  height: 80rpx;
+  padding: 0 24rpx;
+  background-color: #f5f5f5;
+  border-radius: 8rpx;
+  font-size: 28rpx;
+  color: #333333;
+  text-align: center;
+}
+
+// 单选按钮组
+.radio-group {
+  display: flex;
+  gap: 32rpx;
   margin-top: 16rpx;
 }
 
-.action-btn {
-  flex: 1;
-  padding: 16rpx;
+.radio-item {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 16rpx 24rpx;
+  background-color: #f5f5f5;
   border-radius: 8rpx;
-  text-align: center;
-  font-size: 28rpx;
+  cursor: pointer;
 
-  &.edit-btn {
-    background-color: $uni-color-primary-lighter;
-    color: $uni-color-primary;
-  }
-
-  &.delete-btn {
-    background-color: #fff1f0;
-    color: $uni-color-error;
+  &.active {
+    background-color: #f6ffed;
+    border: 2rpx solid #52c41a;
   }
 }
 
-.add-button {
-  position: fixed;
-  bottom: 48rpx;
-  left: 32rpx;
-  right: 32rpx;
-  background-color: $uni-color-primary;
-  color: white;
-  padding: 32rpx;
-  border-radius: 16rpx;
+.radio-circle {
+  width: 36rpx;
+  height: 36rpx;
+  border: 2rpx solid #d9d9d9;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16rpx;
-  font-size: 32rpx;
-  font-weight: bold;
-  box-shadow: 0 4rpx 16rpx rgba(82, 196, 26, 0.3);
-}
 
-.add-icon {
-  font-size: 40rpx;
-  font-weight: bold;
-}
-
-.dialog-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-}
-
-.dialog-content {
-  width: 90%;
-  max-height: 80%;
-  background-color: $uni-bg-color;
-  border-radius: 16rpx;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-
-  &.confirm-dialog {
-    max-height: none;
+  .radio-dot {
+    width: 20rpx;
+    height: 20rpx;
+    background-color: #52c41a;
+    border-radius: 50%;
   }
 }
 
-.dialog-header {
-  padding: 32rpx;
-  border-bottom: 1rpx solid #f0f0f0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.dialog-title {
-  font-size: 32rpx;
-  font-weight: bold;
-  color: $uni-text-color;
-}
-
-.dialog-close {
-  font-size: 48rpx;
-  color: $uni-text-color-tertiary;
-  line-height: 1;
-}
-
-.dialog-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 32rpx;
-}
-
-.form-item {
-  margin-bottom: 32rpx;
-}
-
-.form-label {
+.radio-label {
   font-size: 28rpx;
-  color: $uni-text-color-secondary;
-  margin-bottom: 16rpx;
-  display: block;
+  color: #333333;
 }
 
-.form-input {
-  width: 100%;
-  padding: 24rpx;
-  background-color: #f5f5f5;
-  border-radius: 8rpx;
-  font-size: 28rpx;
-  color: $uni-text-color;
-}
-
-.form-textarea {
-  width: 100%;
-  min-height: 200rpx;
-  padding: 24rpx;
-  background-color: #f5f5f5;
-  border-radius: 8rpx;
+// 开关描述
+.switch-desc {
   font-size: 24rpx;
-  color: $uni-text-color;
-  font-family: monospace;
+  color: #999999;
+  margin-bottom: 16rpx;
 }
 
-.form-switch {
+.switch-wrapper {
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-
-.dialog-footer {
-  padding: 32rpx;
-  border-top: 1rpx solid #f0f0f0;
-  display: flex;
-  gap: 16rpx;
-}
-
-.dialog-btn {
-  flex: 1;
-  padding: 24rpx;
+  padding: 20rpx 24rpx;
+  background-color: #f5f5f5;
   border-radius: 8rpx;
-  text-align: center;
-  font-size: 28rpx;
-
-  &.cancel-btn {
-    background-color: #f5f5f5;
-    color: $uni-text-color-secondary;
-  }
-
-  &.confirm-btn {
-    background-color: $uni-color-primary;
-    color: white;
-
-    &.danger {
-      background-color: $uni-color-error;
-    }
-  }
 }
 
-.confirm-text {
+.switch-label {
   font-size: 28rpx;
-  color: $uni-text-color;
-  line-height: 1.8;
+  color: #333333;
+}
+
+// 保存按钮
+.save-btn {
+  margin-top: 40rpx;
+  padding: 28rpx 0;
+  background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);
+  border-radius: 12rpx;
+  text-align: center;
+}
+
+.save-text {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #ffffff;
 }
 </style>
